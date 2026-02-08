@@ -1,0 +1,135 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+
+}
+
+enum CustomerType {
+  INDIVIDUAL
+  BUSINESS
+  WHOLESALE
+}
+
+model Role {
+  id            String  @id @default(uuid())
+  name          String
+  description   String
+  isSystemAdmin Boolean @default(false)
+  users         User[]
+}
+
+model User {
+  id       String @id @default(uuid())
+  username String @unique
+  name     String
+  roleId   String
+  role     Role   @relation(fields: [roleId], references: [id])
+}
+
+model Partner {
+  id               String       @id @default(uuid())
+  name             String
+  email            String
+  phone            String
+  contactPerson    String
+  location         String
+  address          String
+  type             CustomerType
+  assignedAgentId  String
+  status           String
+  businessCategory String
+  defaultRatePerKg Float?
+
+  agent  SalesAgent   @relation("AgentPartners", fields: [assignedAgentId], references: [id])
+  orders Order[]
+  calls  CallReport[]
+}
+
+model SalesAgent {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  phone     String?
+  createdAt DateTime @default(now())
+
+  partners Partner[]    @relation("AgentPartners")
+  orders   Order[]
+  sales    Sale[]
+  calls    CallReport[]
+}
+
+model Order {
+  id        String   @id @default(uuid())
+  partnerId String
+  agentId   String?
+  status    String
+  totalKg   Float
+  createdAt DateTime @default(now())
+
+  partner    Partner     @relation(fields: [partnerId], references: [id])
+  agent      SalesAgent? @relation(fields: [agentId], references: [id])
+  sales      Sale[]
+  workOrders WorkOrder[]
+}
+
+model WorkOrder {
+  id        String   @id @default(uuid())
+  orderId   String
+  type      String
+  quantity  Float
+  status    String
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id])
+}
+
+model Inventory {
+  id        String   @id @default(uuid())
+  name      String
+  quantity  Float
+  unit      String
+  createdAt DateTime @default(now())
+
+  logs InventoryLog[]
+}
+
+model InventoryLog {
+  id          String   @id @default(uuid())
+  inventoryId String
+  change      Float
+  reason      String
+  createdAt   DateTime @default(now())
+
+  inventory Inventory @relation(fields: [inventoryId], references: [id])
+}
+
+model Sale {
+  id      String   @id @default(uuid())
+  orderId String
+  agentId String
+  amount  Float
+  date    DateTime @default(now())
+
+  order Order      @relation(fields: [orderId], references: [id])
+  agent SalesAgent @relation(fields: [agentId], references: [id])
+}
+
+model CallReport {
+  id        String   @id @default(uuid())
+  agentId   String
+  partnerId String
+  notes     String
+  date      DateTime @default(now())
+
+  agent   SalesAgent @relation(fields: [agentId], references: [id])
+  partner Partner    @relation(fields: [partnerId], references: [id])
+}
